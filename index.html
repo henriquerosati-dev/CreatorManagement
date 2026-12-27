@@ -369,13 +369,18 @@
       listEl.innerHTML = state.marcas.map(m => {
         const isActive = currentRoute === 'marca' && selectedMarcaId === m.id;
         return `
-          <button onclick="openMarca('${m.id}')" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-all text-left ${isActive ? 'nav-active' : 'hover:bg-slate-800/70 hover:text-white text-slate-300'}">
-            <span class="flex items-center gap-2.5 min-w-0">
-              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${m.cor}"></span>
-              <span class="truncate">${m.nome}</span>
-            </span>
-            <span class="text-[10px] text-slate-500 shrink-0">${m.redes.length} redes</span>
-          </button>
+          <div class="group flex items-center justify-between gap-1 px-2 py-1.5 rounded-lg text-xs font-medium transition-all ${isActive ? 'nav-active' : 'hover:bg-slate-800/70 hover:text-white text-slate-300'}">
+            <button onclick="openMarca('${m.id}')" class="flex-1 flex items-center justify-between gap-2 text-left min-w-0 py-0.5 pl-1">
+              <span class="flex items-center gap-2.5 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${m.cor}"></span>
+                <span class="truncate">${m.nome}</span>
+              </span>
+              <span class="text-[10px] text-slate-500 shrink-0">${m.redes.length}</span>
+            </button>
+            <button onclick="event.stopPropagation(); confirmDeleteMarca('${m.id}')" title="Excluir ${m.nome}" class="p-1 rounded text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition shrink-0">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
         `;
       }).join('');
     }
@@ -522,6 +527,7 @@
                   <th class="pb-2 font-semibold text-right">Custos Excl.</th>
                   <th class="pb-2 font-semibold text-right">Lucro Marca</th>
                   <th class="pb-2 font-semibold text-right">% Receita</th>
+                  <th class="pb-2 font-semibold text-right">Ações</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
@@ -540,6 +546,12 @@
                       <td class="py-3 text-right text-rose-600">${formatBRL(item.custoExclusivo)}</td>
                       <td class="py-3 text-right font-bold ${item.lucroMarca >= 0 ? 'text-slate-900' : 'text-rose-600'}">${formatBRL(item.lucroMarca)}</td>
                       <td class="py-3 text-right"><span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-bold">${pctRec}%</span></td>
+                      <td class="py-3 text-right" onclick="event.stopPropagation()">
+                        <div class="inline-flex items-center gap-1">
+                          <button onclick="openMarcaModal('${item.marca.id}')" title="Editar Marca" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                          <button onclick="confirmDeleteMarca('${item.marca.id}')" title="Excluir Marca" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        </div>
+                      </td>
                     </tr>
                   `;
                 }).join('')}
@@ -782,7 +794,7 @@
           <div class="flex flex-wrap gap-2">
             <button onclick="openRedeModal('${m.id}')" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800">+ Adicionar Rede Social</button>
             <button onclick="openMarcaModal('${m.id}')" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200">Editar Marca</button>
-            <button onclick="deleteMarca('${m.id}')" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-semibold hover:bg-rose-100" title="Excluir Marca"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+            <button onclick="confirmDeleteMarca('${m.id}')" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-semibold hover:bg-rose-100" title="Excluir Marca"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
           </div>
         </div>
 
@@ -977,6 +989,9 @@
           m.nicho = document.getElementById('mm-nicho').value;
           m.cor = document.getElementById('mm-cor').value;
         }
+        saveState();
+        closeModal();
+        renderCurrentRoute();
         showToast('Marca atualizada!');
       } else {
         const id = 'm' + Date.now();
@@ -989,17 +1004,27 @@
           redes: [],
           videos: []
         });
-        selectedMarcaId = id;
-        currentRoute = 'marca';
+        saveState();
+        closeModal();
+        openMarca(id);
         showToast('Nova marca criada!');
       }
-      saveState();
-      closeModal();
-      renderCurrentRoute();
+    }
+    function confirmDeleteMarca(id) {
+      const m = state.marcas.find(x => x.id === id);
+      if (!m) return;
+      openModal('Excluir Marca / Canal', `
+        <p class="text-xs sm:text-sm text-slate-600 mb-4">Tem certeza que deseja excluir a marca <strong>${m.nome}</strong>? Todas as redes sociais, vídeos e custos exclusivos vinculados a ela também serão removidos.</p>
+        <div class="flex justify-end gap-2">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Cancelar</button>
+          <button onclick="deleteMarca('${m.id}')" class="px-4 py-2 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white">Sim, Excluir</button>
+        </div>
+      `);
     }
     function deleteMarca(id) {
       state.marcas = state.marcas.filter(x => x.id !== id);
       saveState();
+      closeModal();
       navigate('dashboard');
       showToast('Marca removida.', 'warning');
     }
