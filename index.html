@@ -685,6 +685,24 @@
             <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Salvar Configurações</button>
           </form>
         </div>
+
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs max-w-xl space-y-4">
+          <div>
+            <h3 class="font-bold text-base text-slate-900">Backup & Portabilidade de Dados (.json)</h3>
+            <p class="text-xs text-slate-500 mt-1">Exporte um arquivo com todas as suas marcas, redes, vídeos e custos para guardar com segurança ou importar no celular/outro computador.</p>
+          </div>
+          <div class="flex flex-wrap gap-3">
+            <button type="button" onclick="exportBackupJSON()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+              <i data-lucide="download" class="w-4 h-4 text-emerald-400"></i>
+              Exportar Backup (.json)
+            </button>
+            <label class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold cursor-pointer transition">
+              <i data-lucide="upload" class="w-4 h-4"></i>
+              Importar Backup (.json)
+              <input type="file" accept=".json,application/json" onchange="importBackupJSON(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
       `;
     }
 
@@ -695,6 +713,53 @@
       saveState();
       renderCurrentRoute();
       showToast('Configurações da empresa atualizadas!');
+    }
+
+    // =========================================================================
+    // BACKUP & PORTABILIDADE (.JSON)
+    // =========================================================================
+    function exportBackupJSON() {
+      try {
+        const dataStr = JSON.stringify(state, null, 2);
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const today = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `creatormanagement-backup-${today}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Backup (.json) exportado com sucesso!');
+      } catch (err) {
+        console.error(err);
+        showToast('Erro ao exportar backup.', 'warning');
+      }
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || !parsed.empresa || !Array.isArray(parsed.marcas)) {
+            showToast('Arquivo inválido: não é um backup do CreatorManagement.', 'warning');
+            return;
+          }
+          state = parsed;
+          saveState();
+          navigate('dashboard');
+          showToast('Backup importado e dados atualizados!');
+        } catch (err) {
+          console.error(err);
+          showToast('Erro ao ler o arquivo JSON.', 'warning');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
     }
 
     // =========================================================================
