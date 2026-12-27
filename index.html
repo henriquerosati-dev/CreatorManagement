@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CreatorManagement — Holding & Gestão de Canais</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts: Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .nav-active {
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.22) 0%, rgba(16, 185, 129, 0.04) 100%);
+      border-left: 3px solid #10b981;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased overflow-x-hidden">
+
+  <!-- Toast Flutuante -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <div class="flex min-h-screen">
+
+    <!-- Overlay Mobile -->
+    <div id="sidebar-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/60 z-30 hidden lg:hidden"></div>
+
+    <!-- Barra Lateral -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-72 bg-slate-900 text-slate-300 flex flex-col justify-between transition-transform duration-300 -translate-x-full lg:translate-x-0 shadow-2xl">
+      <div class="overflow-y-auto">
+        <!-- Logo & Nome da Empresa (Editável) -->
+        <div class="p-5 border-b border-slate-800 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br from-emerald-500 via-indigo-500 to-rose-500 flex items-center justify-center text-white font-extrabold text-sm shadow-lg">
+              CM
+            </div>
+            <div class="min-w-0">
+              <h1 id="sidebar-empresa-nome" class="text-white font-bold text-sm tracking-tight leading-tight truncate">Rosati Media</h1>
+              <span class="text-[10px] text-emerald-400 font-semibold uppercase tracking-wider">CreatorManagement</span>
+            </div>
+          </div>
+          <button onclick="toggleSidebar()" class="lg:hidden text-slate-400 hover:text-white p-1">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <!-- Menu Principal (Nível 1) -->
+        <nav class="p-3 space-y-1">
+          <div class="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Nível 1 • A Empresa</div>
+
+          <button onclick="navigate('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium hover:bg-slate-800/70 hover:text-white transition-all text-left">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+            <span>Dashboard da Empresa</span>
+          </button>
+
+          <button onclick="navigate('custos')" id="nav-custos" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium hover:bg-slate-800/70 hover:text-white transition-all text-left">
+            <i data-lucide="layers" class="w-4 h-4 text-amber-400 shrink-0"></i>
+            <span>Custos Compartilhados</span>
+          </button>
+
+          <button onclick="navigate('config')" id="nav-config" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium hover:bg-slate-800/70 hover:text-white transition-all text-left">
+            <i data-lucide="settings" class="w-4 h-4 text-slate-400 shrink-0"></i>
+            <span>Configurações (White-Label)</span>
+          </button>
+
+          <!-- Nível 2: Marcas / Projetos -->
+          <div class="pt-4 pb-1 px-3 flex items-center justify-between">
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Nível 2 • Marcas / Canais</span>
+            <button onclick="openMarcaModal()" title="Nova Marca" class="text-emerald-400 hover:text-emerald-300 p-0.5 rounded">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div id="sidebar-marcas-list" class="space-y-1"></div>
+        </nav>
+      </div>
+
+      <!-- Rodapé -->
+      <div class="p-4 border-t border-slate-800 bg-slate-950/50 space-y-2">
+        <div class="flex items-center justify-between text-xs px-1">
+          <span class="text-slate-400 flex items-center gap-1.5">
+            <i data-lucide="graduation-cap" class="w-3.5 h-3.5 text-emerald-400"></i>
+            Dicas de Gestão
+          </span>
+          <button onclick="toggleTips()" id="btn-tips" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+            Ativadas
+          </button>
+        </div>
+        <button onclick="confirmResetData()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-[11px] font-medium bg-slate-800 hover:bg-rose-950/80 text-slate-300 hover:text-rose-300 border border-slate-700 hover:border-rose-800 transition-all">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          Restaurar Dados Demo
+        </button>
+      </div>
+    </aside>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-1 flex flex-col min-w-0">
+      <header class="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200 px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <div class="min-w-0">
+            <h2 id="page-title" class="text-base sm:text-xl font-bold text-slate-900 leading-tight truncate">Dashboard da Empresa</h2>
+            <p id="page-subtitle" class="text-xs text-slate-500 hidden sm:block truncate">Panorama consolidado de todas as marcas e redes sociais</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+          <button onclick="openMarcaModal()" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5 text-emerald-400"></i>
+            Nova Marca
+          </button>
+          <div class="text-right">
+            <div class="text-[10px] text-slate-400 font-medium">Gestor</div>
+            <div id="header-gestor-nome" class="text-xs font-bold text-slate-800">Henrique Rosati</div>
+          </div>
+        </div>
+      </header>
+
+      <div id="app-content" class="p-4 sm:p-8 max-w-7xl w-full mx-auto space-y-6"></div>
+    </main>
+  </div>
+
+  <!-- Modal Reutilizável -->
+  <div id="modal-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 id="modal-title" class="font-bold text-sm sm:text-base">Título</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="modal-body" class="p-6 max-h-[82vh] overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. ESTADO E MODELAGEM (3 NÍVEIS: EMPRESA -> MARCAS -> REDES SOCIAIS)
+    // =========================================================================
+    const STORAGE_KEY = 'creatormanagement_v1';
+
+    const PLATAFORMAS_STYLE = {
+      'YouTube Shorts': { cor: '#ef4444', badge: 'bg-red-600' },
+      'YouTube Longo': { cor: '#dc2626', badge: 'bg-red-700' },
+      'Instagram Reels': { cor: '#d946ef', badge: 'bg-gradient-to-r from-purple-600 to-pink-500' },
+      'TikTok': { cor: '#0f172a', badge: 'bg-slate-900' },
+      'Kwai': { cor: '#f97316', badge: 'bg-orange-500' },
+      'Outra Rede': { cor: '#6366f1', badge: 'bg-indigo-600' }
+    };
+
+    const STATUS_VIDEO = ['Ideia', 'Roteiro', 'Edição', 'Pronto p/ Postar', 'Concluído'];
+
+    function getDefaultState() {
+      return {
+        showTips: true,
+        empresa: {
+          nome: 'Rosati Media',
+          gestor: 'Henrique Rosati',
+          moeda: 'BRL'
+        },
+        // Custos compartilhados pela empresa inteira (Overhead)
+        custosEmpresa: [
+          { id: 'ce1', nome: 'Plano de IA (Roteiros & Voz)', categoria: 'Inteligência Artificial', valor: 89.90, recorrencia: 'Mensal', data: '2026-12-05' },
+          { id: 'ce2', nome: 'Canva Pro', categoria: 'Design & Artes', valor: 34.90, recorrencia: 'Mensal', data: '2026-12-10' },
+          { id: 'ce3', nome: 'CapCut Pro', categoria: 'Edição de Vídeo', valor: 39.90, recorrencia: 'Mensal', data: '2026-12-12' }
+        ],
+        // Nível 2: Marcas / Projetos (Unidades de Negócio)
+        marcas: [
+          {
+            id: 'm1',
+            nome: 'Folclore Dark',
+            nicho: 'Lendas, Mistérios & Terror',
+            cor: '#ef4444',
+            custosExclusivos: [
+              { id: 'cm1', descricao: 'Impulsionamento Reels Lenda da Cuca', categoria: 'Tráfego Pago', valor: 50.00, data: '2026-12-15' }
+            ],
+            // Nível 3: Redes Sociais da Marca
+            redes: [
+              { id: 'r1', plataforma: 'YouTube Shorts', arroba: '@folcloredarkyt', seguidores: 1850, metaSeguidores: 1000, viewsMes: 62000, horasAssistidas: 0, metaHoras: 0, receitaMes: 215.40, monetizado: true },
+              { id: 'r2', plataforma: 'Instagram Reels', arroba: '@folcloredark.ig', seguidores: 3200, metaSeguidores: 10000, viewsMes: 48000, horasAssistidas: 0, metaHoras: 0, receitaMes: 95.00, monetizado: false },
+              { id: 'r3', plataforma: 'TikTok', arroba: '@folcloredark', seguidores: 6400, metaSeguidores: 10000, viewsMes: 138000, horasAssistidas: 0, metaHoras: 0, receitaMes: 0, monetizado: false },
+              { id: 'r4', plataforma: 'Kwai', arroba: '@folcloredarkkwai', seguidores: 4100, metaSeguidores: 5000, viewsMes: 74000, horasAssistidas: 0, metaHoras: 0, receitaMes: 82.60, monetizado: true }
+            ],
+            // Linha de Produção ("Vídeo Matriz")
+            videos: [
+              { id: 'v1', titulo: 'A verdadeira origem assustadora da Cuca', status: 'Concluído', data: '2026-12-18', publicadoEm: ['YouTube Shorts', 'Instagram Reels', 'TikTok', 'Kwai'] },
+              { id: 'v2', titulo: 'O Saci não era só uma travessura...', status: 'Pronto p/ Postar', data: '2026-12-27', publicadoEm: ['YouTube Shorts', 'TikTok'] },
+              { id: 'v3', titulo: 'Lenda do Corpo-Seco explicada em 60s', status: 'Roteiro', data: '2026-12-30', publicadoEm: [] }
+            ]
+          },
+          {
+            id: 'm2',
+            nome: 'Canal Infantil',
+            nicho: 'Historinhas & Músicas Educativas',
+            cor: '#3b82f6',
+            custosExclusivos: [
+              { id: 'cm2', descricao: 'Ilustrações extras pacote natal', categoria: 'Design / Freelancer', valor: 45.00, data: '2026-12-08' }
+            ],
+            redes: [
+              { id: 'r5', plataforma: 'YouTube Longo', arroba: '@historinhasmagicas', seguidores: 1120, metaSeguidores: 1000, viewsMes: 29000, horasAssistidas: 4250, metaHoras: 4000, receitaMes: 310.00, monetizado: true },
+              { id: 'r6', plataforma: 'Instagram Reels', arroba: '@historinhasmagicas.ig', seguidores: 980, metaSeguidores: 10000, viewsMes: 14000, horasAssistidas: 0, metaHoras: 0, receitaMes: 0, monetizado: false }
+            ],
+            videos: [
+              { id: 'v4', titulo: 'O Ursinho que aprendeu a dividir', status: 'Edição', data: '2026-12-29', publicadoEm: [] }
+            ]
+          },
+          {
+            id: 'm3',
+            nome: 'Culinária Rápida',
+            nicho: 'Receitas Práticas de 1 Minuto',
+            cor: '#f59e0b',
+            custosExclusivos: [],
+            redes: [
+              { id: 'r7', plataforma: 'Instagram Reels', arroba: '@receita1min.oficial', seguidores: 2150, metaSeguidores: 10000, viewsMes: 36000, horasAssistidas: 0, metaHoras: 0, receitaMes: 64.00, monetizado: false },
+              { id: 'r8', plataforma: 'TikTok', arroba: '@receita1min', seguidores: 2900, metaSeguidores: 10000, viewsMes: 52000, horasAssistidas: 0, metaHoras: 0, receitaMes: 0, monetizado: false }
+            ],
+            videos: [
+              { id: 'v5', titulo: 'Brigadeiro de colher em 3 minutos', status: 'Concluído', data: '2026-12-20', publicadoEm: ['Instagram Reels', 'TikTok'] }
+            ]
+          }
+        ]
+      };
+    }
+
+    let state = null;
+    let currentRoute = 'dashboard';
+    let selectedMarcaId = null;
+    let chartInstances = {};
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) { console.error(e); }
+      const def = getDefaultState();
+      saveState(def);
+      return def;
+    }
+
+    function saveState(newState = state) {
+      state = newState;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { console.error(e); }
+    }
+
+    state = loadState();
+
+    // =========================================================================
+    // 2. UTILITÁRIOS
+    // =========================================================================
+    function formatBRL(v) {
+      return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+    function formatNum(v) {
+      return Number(v || 0).toLocaleString('pt-BR');
+    }
+    function formatDateBR(iso) {
+      if (!iso) return '-';
+      const p = iso.split('-');
+      return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+    }
+    function showToast(msg, type = 'success') {
+      const c = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border-l-4 shadow-xl text-xs font-medium transition-all ${type === 'success' ? 'bg-slate-900 text-white border-emerald-500' : 'bg-amber-950 text-amber-100 border-amber-500'}`;
+      el.innerHTML = `<i data-lucide="${type === 'success' ? 'check-circle-2' : 'alert-circle'}" class="w-4 h-4 text-emerald-400 shrink-0"></i><span>${msg}</span>`;
+      c.appendChild(el);
+      lucide.createIcons();
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3000);
+    }
+    function openModal(title, html) {
+      document.getElementById('modal-title').innerText = title;
+      document.getElementById('modal-body').innerHTML = html;
+      const b = document.getElementById('modal-backdrop');
+      b.classList.remove('hidden');
+      b.classList.add('flex');
+      lucide.createIcons();
+    }
+    function closeModal() {
+      const b = document.getElementById('modal-backdrop');
+      b.classList.add('hidden');
+      b.classList.remove('flex');
+    }
+    function confirmResetData() {
+      openModal('Restaurar Dados Demo', `
+        <p class="text-xs sm:text-sm text-slate-600 mb-4">Deseja restaurar os dados de demonstração do <strong>CreatorManagement</strong>? Todas as alterações locais serão redefinidas.</p>
+        <div class="flex justify-end gap-2">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Cancelar</button>
+          <button onclick="localStorage.removeItem('${STORAGE_KEY}'); state = getDefaultState(); saveState(); closeModal(); navigate('dashboard'); showToast('Dados demo restaurados!');" class="px-4 py-2 rounded-lg text-xs font-semibold bg-rose-600 text-white">Restaurar</button>
+        </div>
+      `);
+    }
+    function toggleTips() {
+      state.showTips = !state.showTips;
+      saveState();
+      renderCurrentRoute();
+    }
+    function renderTipBox(title, text) {
+      if (!state.showTips) return '';
+      return `
+        <div class="bg-indigo-50/80 border border-indigo-200 rounded-xl p-4 flex items-start gap-3">
+          <div class="p-2 rounded-lg bg-indigo-600 text-white shrink-0 mt-0.5"><i data-lucide="graduation-cap" class="w-4 h-4"></i></div>
+          <div class="text-xs text-indigo-950 leading-relaxed"><strong class="font-bold text-indigo-900 block mb-0.5">Dica de Gestão — ${title}</strong>${text}</div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 3. CÁLCULOS DA HOLDING (CONSOLIDAÇÃO)
+    // =========================================================================
+    function getMarcaMetrics(m) {
+      const seguidores = m.redes.reduce((s, r) => s + Number(r.seguidores), 0);
+      const views = m.redes.reduce((s, r) => s + Number(r.viewsMes), 0);
+      const receita = m.redes.reduce((s, r) => s + Number(r.receitaMes), 0);
+      const custoExclusivo = m.custosExclusivos.reduce((s, c) => s + Number(c.valor), 0);
+      const lucroMarca = receita - custoExclusivo;
+      const rpm = views > 0 ? (receita / (views / 1000)) : 0;
+      const monetizadas = m.redes.filter(r => r.monetizado).length;
+      return { seguidores, views, receita, custoExclusivo, lucroMarca, rpm, monetizadas };
+    }
+
+    function getEmpresaMetrics() {
+      const totalCustosCompartilhados = state.custosEmpresa.reduce((s, c) => s + Number(c.valor), 0);
+      let totalSeguidores = 0, totalViews = 0, totalReceita = 0, totalCustosMarcas = 0, totalRedes = 0, totalMonetizadas = 0;
+
+      const marcasResumo = state.marcas.map(m => {
+        const mm = getMarcaMetrics(m);
+        totalSeguidores += mm.seguidores;
+        totalViews += mm.views;
+        totalReceita += mm.receita;
+        totalCustosMarcas += mm.custoExclusivo;
+        totalRedes += m.redes.length;
+        totalMonetizadas += mm.monetizadas;
+        return { marca: m, ...mm };
+      });
+
+      const custoTotalGeral = totalCustosCompartilhados + totalCustosMarcas;
+      const lucroLiquidoEmpresa = totalReceita - custoTotalGeral;
+      const rpmMedio = totalViews > 0 ? (totalReceita / (totalViews / 1000)) : 0;
+
+      return {
+        totalSeguidores, totalViews, totalReceita,
+        totalCustosCompartilhados, totalCustosMarcas, custoTotalGeral,
+        lucroLiquidoEmpresa, rpmMedio, totalRedes, totalMonetizadas, marcasResumo
+      };
+    }
+
+    // =========================================================================
+    // 4. NAVEGAÇÃO E RENDERIZAÇÃO DA SIDEBAR
+    // =========================================================================
+    function updateChrome() {
+      document.getElementById('sidebar-empresa-nome').innerText = state.empresa.nome;
+      document.getElementById('header-gestor-nome').innerText = state.empresa.gestor;
+      const btnTips = document.getElementById('btn-tips');
+      if (btnTips) {
+        btnTips.innerText = state.showTips ? 'Ativadas' : 'Ocultas';
+        btnTips.className = state.showTips
+          ? 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+          : 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-700 text-slate-400 border border-slate-600';
+      }
+
+      const listEl = document.getElementById('sidebar-marcas-list');
+      listEl.innerHTML = state.marcas.map(m => {
+        const isActive = currentRoute === 'marca' && selectedMarcaId === m.id;
+        return `
+          <button onclick="openMarca('${m.id}')" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-all text-left ${isActive ? 'nav-active' : 'hover:bg-slate-800/70 hover:text-white text-slate-300'}">
+            <span class="flex items-center gap-2.5 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${m.cor}"></span>
+              <span class="truncate">${m.nome}</span>
+            </span>
+            <span class="text-[10px] text-slate-500 shrink-0">${m.redes.length} redes</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full');
+      document.getElementById('sidebar-overlay').classList.toggle('hidden');
+    }
+
+    function navigate(route) {
+      currentRoute = route;
+      if (route !== 'marca') selectedMarcaId = null;
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('nav-active'));
+      const active = document.getElementById(`nav-${route}`);
+      if (active) active.classList.add('nav-active');
+      if (window.innerWidth < 1024 && !document.getElementById('sidebar').classList.contains('-translate-x-full')) {
+        toggleSidebar();
+      }
+      renderCurrentRoute();
+    }
+
+    function openMarca(marcaId) {
+      currentRoute = 'marca';
+      selectedMarcaId = marcaId;
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('nav-active'));
+      if (window.innerWidth < 1024 && !document.getElementById('sidebar').classList.contains('-translate-x-full')) {
+        toggleSidebar();
+      }
+      renderCurrentRoute();
+    }
+
+    function destroyCharts() {
+      Object.values(chartInstances).forEach(ch => ch && ch.destroy && ch.destroy());
+      chartInstances = {};
+    }
+
+    function renderCurrentRoute() {
+      destroyCharts();
+      updateChrome();
+      const c = document.getElementById('app-content');
+      if (currentRoute === 'dashboard') {
+        document.getElementById('page-title').innerText = `Dashboard — ${state.empresa.nome}`;
+        document.getElementById('page-subtitle').innerText = 'Panorama consolidado de todas as marcas, redes sociais e custos';
+        renderDashboard(c);
+      } else if (currentRoute === 'custos') {
+        document.getElementById('page-title').innerText = 'Custos Compartilhados da Empresa';
+        document.getElementById('page-subtitle').innerText = 'Ferramentas usadas por todas as marcas (IA, Canva Pro, CapCut Pro, etc.)';
+        renderCustosEmpresa(c);
+      } else if (currentRoute === 'config') {
+        document.getElementById('page-title').innerText = 'Configurações da Empresa';
+        document.getElementById('page-subtitle').innerText = 'Personalize o sistema (White-Label pronto para portfólio no GitHub)';
+        renderConfig(c);
+      } else if (currentRoute === 'marca') {
+        const m = state.marcas.find(x => x.id === selectedMarcaId);
+        if (!m) return navigate('dashboard');
+        document.getElementById('page-title').innerText = m.nome;
+        document.getElementById('page-subtitle').innerText = `${m.nicho} • Gestão de Redes, Produção e Custos Exclusivos`;
+        renderMarcaView(c, m);
+      }
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // NÍVEL 1: DASHBOARD DA EMPRESA
+    // =========================================================================
+    function renderDashboard(container) {
+      const e = getEmpresaMetrics();
+
+      container.innerHTML = `
+        ${renderTipBox('Visão de Holding (3 Níveis)', 'Aqui você acompanha a saúde financeira real da <strong>' + state.empresa.nome + '</strong>: somamos a receita de todas as redes de cada marca e subtraímos tanto os <strong>custos exclusivos</strong> (tráfego pago) quanto os <strong>custos compartilhados</strong> (IA, Canva Pro, CapCut Pro).')}
+
+        <!-- KPIs Consolidados -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-500 uppercase">Audiência Total</span>
+              <span class="p-2 rounded-lg bg-indigo-50 text-indigo-600"><i data-lucide="users" class="w-4 h-4"></i></span>
+            </div>
+            <div class="text-2xl font-extrabold text-slate-900">${formatNum(e.totalSeguidores)}</div>
+            <div class="text-[11px] text-slate-500 mt-1">${state.marcas.length} marcas • ${e.totalRedes} redes (${e.totalMonetizadas} monetizadas)</div>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-500 uppercase">Views Totais (Mês)</span>
+              <span class="p-2 rounded-lg bg-sky-50 text-sky-600"><i data-lucide="eye" class="w-4 h-4"></i></span>
+            </div>
+            <div class="text-2xl font-extrabold text-slate-900">${formatNum(e.totalViews)}</div>
+            <div class="text-[11px] text-slate-500 mt-1">RPM Médio Global: <strong>${formatBRL(e.rpmMedio)}</strong></div>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-500 uppercase">Receita Bruta</span>
+              <span class="p-2 rounded-lg bg-emerald-50 text-emerald-600"><i data-lucide="trending-up" class="w-4 h-4"></i></span>
+            </div>
+            <div class="text-2xl font-extrabold text-emerald-600">${formatBRL(e.totalReceita)}</div>
+            <div class="text-[11px] text-slate-500 mt-1">Custos Totais: <strong class="text-rose-600">${formatBRL(e.custoTotalGeral)}</strong></div>
+          </div>
+
+          <div class="bg-slate-900 text-white p-5 rounded-2xl shadow-xs">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-400 uppercase">Lucro Líquido Real</span>
+              <span class="p-2 rounded-lg bg-emerald-500/20 text-emerald-400"><i data-lucide="wallet" class="w-4 h-4"></i></span>
+            </div>
+            <div class="text-2xl font-extrabold ${e.lucroLiquidoEmpresa >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${formatBRL(e.lucroLiquidoEmpresa)}</div>
+            <div class="text-[11px] text-slate-400 mt-1">Compartilhado: ${formatBRL(e.totalCustosCompartilhados)} | Marcas: ${formatBRL(e.totalCustosMarcas)}</div>
+          </div>
+        </div>
+
+        <!-- Gráficos -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
+            <h3 class="font-bold text-sm text-slate-900 mb-1">Contribuição de Receita por Marca (R$)</h3>
+            <p class="text-[11px] text-slate-400 mb-4">Quanto cada unidade de negócio gera para a empresa</p>
+            <div class="h-60 relative"><canvas id="chart-marcas-receita"></canvas></div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
+            <h3 class="font-bold text-sm text-slate-900 mb-1">Participação em Visualizações (%)</h3>
+            <p class="text-[11px] text-slate-400 mb-4">Alcance somado de todas as redes por marca</p>
+            <div class="h-60 relative"><canvas id="chart-marcas-views"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Ranking de Contribuição das Marcas -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-6">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="font-bold text-base text-slate-900">Ranking de Marcas / Canais</h3>
+              <p class="text-xs text-slate-500">Clique em uma marca para gerenciar suas redes sociais, vídeos e custos exclusivos</p>
+            </div>
+            <button onclick="openMarcaModal()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">+ Nova Marca</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead>
+                <tr class="text-left text-slate-400 border-b border-slate-200">
+                  <th class="pb-2 font-semibold">Marca</th>
+                  <th class="pb-2 font-semibold text-right">Redes</th>
+                  <th class="pb-2 font-semibold text-right">Seguidores</th>
+                  <th class="pb-2 font-semibold text-right">Views Mês</th>
+                  <th class="pb-2 font-semibold text-right">Receita</th>
+                  <th class="pb-2 font-semibold text-right">Custos Excl.</th>
+                  <th class="pb-2 font-semibold text-right">Lucro Marca</th>
+                  <th class="pb-2 font-semibold text-right">% Receita</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${e.marcasResumo.slice().sort((a, b) => b.receita - a.receita).map(item => {
+                  const pctRec = e.totalReceita > 0 ? ((item.receita / e.totalReceita) * 100).toFixed(1) : '0.0';
+                  return `
+                    <tr onclick="openMarca('${item.marca.id}')" class="hover:bg-slate-50 cursor-pointer transition">
+                      <td class="py-3 font-bold text-slate-900 flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full" style="background-color:${item.marca.cor}"></span>
+                        ${item.marca.nome}
+                      </td>
+                      <td class="py-3 text-right text-slate-600">${item.marca.redes.length}</td>
+                      <td class="py-3 text-right text-slate-700">${formatNum(item.seguidores)}</td>
+                      <td class="py-3 text-right text-slate-700">${formatNum(item.views)}</td>
+                      <td class="py-3 text-right font-semibold text-emerald-600">${formatBRL(item.receita)}</td>
+                      <td class="py-3 text-right text-rose-600">${formatBRL(item.custoExclusivo)}</td>
+                      <td class="py-3 text-right font-bold ${item.lucroMarca >= 0 ? 'text-slate-900' : 'text-rose-600'}">${formatBRL(item.lucroMarca)}</td>
+                      <td class="py-3 text-right"><span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-bold">${pctRec}%</span></td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      setTimeout(() => {
+        const labels = e.marcasResumo.map(x => x.marca.nome);
+        const colors = e.marcasResumo.map(x => x.marca.cor);
+
+        const ctxR = document.getElementById('chart-marcas-receita');
+        if (ctxR) {
+          chartInstances.mr = new Chart(ctxR, {
+            type: 'bar',
+            data: { labels, datasets: [{ label: 'Receita (R$)', data: e.marcasResumo.map(x => x.receita), backgroundColor: colors, borderRadius: 8 }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+          });
+        }
+        const ctxV = document.getElementById('chart-marcas-views');
+        if (ctxV) {
+          chartInstances.mv = new Chart(ctxV, {
+            type: 'doughnut',
+            data: { labels, datasets: [{ data: e.marcasResumo.map(x => x.views), backgroundColor: colors, borderWidth: 2, borderColor: '#fff' }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
+          });
+        }
+      }, 30);
+    }
+
+    // =========================================================================
+    // NÍVEL 1: CUSTOS COMPARTILHADOS (OVERHEAD)
+    // =========================================================================
+    function renderCustosEmpresa(container) {
+      const total = state.custosEmpresa.reduce((s, c) => s + Number(c.valor), 0);
+      container.innerHTML = `
+        ${renderTipBox('Custos Compartilhados (Overhead)', 'Assinaturas como <strong>IA, Canva Pro e CapCut Pro</strong> atendem a todas as suas marcas ao mesmo tempo. Registrá-las aqui evita distorcer o lucro individual de um canal e mostra o <strong>Lucro Líquido Real</strong> da sua empresa.')}
+
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+            <div>
+              <h3 class="font-bold text-base text-slate-900">Ferramentas & Assinaturas da Empresa</h3>
+              <p class="text-xs text-slate-500">Total mensal compartilhado: <strong class="text-rose-600">${formatBRL(total)}</strong></p>
+            </div>
+          </div>
+
+          <form onsubmit="addCustoEmpresa(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200 mb-6">
+            <div class="lg:col-span-2">
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Ferramenta / Serviço</label>
+              <input id="ce-nome" type="text" required placeholder="Ex: Assinatura IA, Canva Pro, CapCut Pro" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Categoria</label>
+              <select id="ce-cat" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg">
+                <option value="Inteligência Artificial">Inteligência Artificial</option>
+                <option value="Design & Artes">Design & Artes</option>
+                <option value="Edição de Vídeo">Edição de Vídeo</option>
+                <option value="Áudio / Banco">Áudio / Banco</option>
+                <option value="Infraestrutura">Infraestrutura</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Valor (R$)</label>
+              <input id="ce-valor" type="number" step="0.01" required placeholder="0,00" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg" />
+            </div>
+            <div class="flex items-end">
+              <button type="submit" class="w-full py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg">+ Adicionar</button>
+            </div>
+          </form>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead>
+                <tr class="text-left text-slate-400 border-b border-slate-200">
+                  <th class="pb-2 font-semibold">Ferramenta</th>
+                  <th class="pb-2 font-semibold">Categoria</th>
+                  <th class="pb-2 font-semibold">Recorrência</th>
+                  <th class="pb-2 text-right font-semibold">Valor</th>
+                  <th class="pb-2 text-right font-semibold">Ação</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${state.custosEmpresa.map(c => `
+                  <tr class="hover:bg-slate-50">
+                    <td class="py-3 font-semibold text-slate-800">${c.nome}</td>
+                    <td class="py-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700">${c.categoria}</span></td>
+                    <td class="py-3 text-slate-500">${c.recorrencia}</td>
+                    <td class="py-3 text-right font-bold text-rose-600">- ${formatBRL(c.valor)}</td>
+                    <td class="py-3 text-right">
+                      <button onclick="deleteCustoEmpresa('${c.id}')" class="text-slate-400 hover:text-rose-600 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function addCustoEmpresa(e) {
+      e.preventDefault();
+      state.custosEmpresa.push({
+        id: 'ce' + Date.now(),
+        nome: document.getElementById('ce-nome').value,
+        categoria: document.getElementById('ce-cat').value,
+        valor: parseFloat(document.getElementById('ce-valor').value) || 0,
+        recorrencia: 'Mensal',
+        data: new Date().toISOString().slice(0, 10)
+      });
+      saveState();
+      renderCurrentRoute();
+      showToast('Custo compartilhado adicionado!');
+    }
+
+    function deleteCustoEmpresa(id) {
+      state.custosEmpresa = state.custosEmpresa.filter(c => c.id !== id);
+      saveState();
+      renderCurrentRoute();
+      showToast('Custo removido.', 'warning');
+    }
+
+    // =========================================================================
+    // NÍVEL 1: CONFIGURAÇÕES (WHITE-LABEL)
+    // =========================================================================
+    function renderConfig(container) {
+      container.innerHTML = `
+        ${renderTipBox('Projeto White-Label (Portfólio GitHub)', 'Deixar o nome da empresa, marcas, redes sociais e metas 100% editáveis transforma este aplicativo em um <strong>software reutilizável</strong>: qualquer criador pode baixar no GitHub e configurar com os próprios dados.')}
+
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs max-w-xl">
+          <h3 class="font-bold text-base text-slate-900 mb-4">Identidade da Sua Empresa</h3>
+          <form onsubmit="saveConfig(event)" class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Nome da Empresa / Holding</label>
+              <input id="cfg-empresa" type="text" required value="${state.empresa.nome}" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Nome do Gestor / Responsável</label>
+              <input id="cfg-gestor" type="text" required value="${state.empresa.gestor}" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+            </div>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Salvar Configurações</button>
+          </form>
+        </div>
+      `;
+    }
+
+    function saveConfig(e) {
+      e.preventDefault();
+      state.empresa.nome = document.getElementById('cfg-empresa').value;
+      state.empresa.gestor = document.getElementById('cfg-gestor').value;
+      saveState();
+      renderCurrentRoute();
+      showToast('Configurações da empresa atualizadas!');
+    }
+
+    // =========================================================================
+    // NÍVEL 2 & 3: VISÃO DA MARCA (REDES SOCIAIS, VÍDEO MATRIZ, CUSTOS)
+    // =========================================================================
+    function renderMarcaView(container, m) {
+      const mm = getMarcaMetrics(m);
+      const plataformasDaMarca = [...new Set(m.redes.map(r => r.plataforma))];
+
+      container.innerHTML = `
+        <!-- Cabeçalho da Marca -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="w-4 h-12 rounded-full shrink-0" style="background-color:${m.cor}"></div>
+            <div>
+              <h3 class="text-lg font-extrabold text-slate-900">${m.nome}</h3>
+              <p class="text-xs text-slate-500">${m.nicho}</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="openRedeModal('${m.id}')" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800">+ Adicionar Rede Social</button>
+            <button onclick="openMarcaModal('${m.id}')" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200">Editar Marca</button>
+            <button onclick="deleteMarca('${m.id}')" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-semibold hover:bg-rose-100" title="Excluir Marca"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          </div>
+        </div>
+
+        <!-- KPIs da Marca -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200">
+            <span class="text-[11px] text-slate-400 font-semibold uppercase">Seguidores</span>
+            <div class="text-xl font-extrabold text-slate-900 mt-1">${formatNum(mm.seguidores)}</div>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200">
+            <span class="text-[11px] text-slate-400 font-semibold uppercase">Views Mês</span>
+            <div class="text-xl font-extrabold text-slate-900 mt-1">${formatNum(mm.views)}</div>
+            <div class="text-[10px] text-slate-500">RPM: ${formatBRL(mm.rpm)}</div>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200">
+            <span class="text-[11px] text-slate-400 font-semibold uppercase">Receita Gerada</span>
+            <div class="text-xl font-extrabold text-emerald-600 mt-1">${formatBRL(mm.receita)}</div>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200">
+            <span class="text-[11px] text-slate-400 font-semibold uppercase">Lucro da Marca</span>
+            <div class="text-xl font-extrabold ${mm.lucroMarca >= 0 ? 'text-slate-900' : 'text-rose-600'} mt-1">${formatBRL(mm.lucroMarca)}</div>
+            <div class="text-[10px] text-rose-500">Custos Excl.: ${formatBRL(mm.custoExclusivo)}</div>
+          </div>
+        </div>
+
+        <!-- NÍVEL 3: REDES SOCIAIS DA MARCA -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="font-bold text-sm text-slate-900 uppercase tracking-wider">Nível 3 • Redes Sociais de ${m.nome}</h4>
+            <span class="text-xs text-slate-500">Metas editáveis por rede</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${m.redes.length === 0
+              ? '<div class="col-span-full bg-white p-6 rounded-2xl border border-dashed border-slate-300 text-center text-xs text-slate-400">Nenhuma rede cadastrada nesta marca ainda. Clique em "+ Adicionar Rede Social".</div>'
+              : m.redes.map(r => {
+                const st = PLATAFORMAS_STYLE[r.plataforma] || PLATAFORMAS_STYLE['Outra Rede'];
+                const pctSeg = Math.min(100, (r.seguidores / (r.metaSeguidores || 1)) * 100);
+                const pctHoras = r.metaHoras > 0 ? Math.min(100, (r.horasAssistidas / r.metaHoras) * 100) : 0;
+                return `
+                  <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 flex flex-col justify-between">
+                    <div>
+                      <div class="flex items-start justify-between gap-2 mb-3">
+                        <div>
+                          <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded text-white ${st.badge}">${r.plataforma}</span>
+                          <div class="text-sm font-bold text-slate-900 mt-1">${r.arroba}</div>
+                        </div>
+                        <button onclick="toggleRedeMonetizada('${m.id}', '${r.id}')" class="px-2.5 py-1 rounded-full text-[10px] font-bold ${r.monetizado ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">
+                          ${r.monetizado ? '✓ Monetizado' : 'Em Crescimento'}
+                        </button>
+                      </div>
+
+                      <div class="grid grid-cols-3 gap-2 bg-slate-50 p-2.5 rounded-xl text-xs mb-3">
+                        <div><span class="text-[10px] text-slate-400 block">Seguidores</span><strong>${formatNum(r.seguidores)}</strong></div>
+                        <div><span class="text-[10px] text-slate-400 block">Views Mês</span><strong>${formatNum(r.viewsMes)}</strong></div>
+                        <div><span class="text-[10px] text-slate-400 block">Receita Mês</span><strong class="text-emerald-600">${formatBRL(r.receitaMes)}</strong></div>
+                      </div>
+
+                      <div class="space-y-2 mb-4">
+                        <div>
+                          <div class="flex justify-between text-[11px] mb-1">
+                            <span class="text-slate-600">Meta Seguidores (${formatNum(r.metaSeguidores)})</span>
+                            <span class="font-bold">${pctSeg.toFixed(0)}%</span>
+                          </div>
+                          <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                            <div class="h-full rounded-full" style="width:${pctSeg}%; background-color:${st.cor}"></div>
+                          </div>
+                        </div>
+                        ${r.metaHoras > 0 ? `
+                          <div>
+                            <div class="flex justify-between text-[11px] mb-1">
+                              <span class="text-slate-600">Horas (${formatNum(r.horasAssistidas)}h / ${formatNum(r.metaHoras)}h)</span>
+                              <span class="font-bold">${pctHoras.toFixed(0)}%</span>
+                            </div>
+                            <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                              <div class="h-full bg-emerald-500 rounded-full" style="width:${pctHoras}%"></div>
+                            </div>
+                          </div>
+                        ` : ''}
+                      </div>
+                    </div>
+                    <div class="pt-3 border-t border-slate-100 flex justify-between items-center text-xs">
+                      <button onclick="openRedeModal('${m.id}', '${r.id}')" class="px-3 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-semibold hover:bg-indigo-100">Editar Métricas & Meta</button>
+                      <button onclick="deleteRede('${m.id}', '${r.id}')" class="text-slate-400 hover:text-rose-600 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+          </div>
+        </div>
+
+        <!-- LINHA DE PRODUÇÃO ("VÍDEO MATRIZ") -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <h4 class="font-bold text-sm text-slate-900">Linha de Produção — "Vídeo Matriz"</h4>
+              <p class="text-xs text-slate-500">Cadastre 1 vídeo e marque o checklist em quais redes ele já foi publicado</p>
+            </div>
+            <button onclick="openVideoModal('${m.id}')" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700">+ Novo Vídeo</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead>
+                <tr class="text-left text-slate-400 border-b border-slate-200">
+                  <th class="pb-2 font-semibold">Título / Ideia</th>
+                  <th class="pb-2 font-semibold">Etapa</th>
+                  <th class="pb-2 font-semibold">Checklist de Publicação nas Redes</th>
+                  <th class="pb-2 text-right font-semibold">Ação</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${m.videos.length === 0
+                  ? '<tr><td colspan="4" class="py-5 text-center text-slate-400">Nenhum vídeo cadastrado nesta marca.</td></tr>'
+                  : m.videos.map(v => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="py-3 font-semibold text-slate-800">${v.titulo}</td>
+                      <td class="py-3">
+                        <button onclick="avancarVideoStatus('${m.id}', '${v.id}')" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">${v.status} →</button>
+                      </td>
+                      <td class="py-3">
+                        <div class="flex flex-wrap gap-1.5">
+                          ${plataformasDaMarca.map(pl => {
+                            const done = v.publicadoEm.includes(pl);
+                            return `<button onclick="toggleVideoRede('${m.id}', '${v.id}', '${pl}')" class="px-2 py-0.5 rounded-md text-[10px] font-semibold border transition ${done ? 'bg-emerald-100 border-emerald-300 text-emerald-800' : 'bg-white border-slate-200 text-slate-400 hover:border-slate-400'}">${done ? '✓' : '○'} ${pl}</button>`;
+                          }).join('')}
+                        </div>
+                      </td>
+                      <td class="py-3 text-right">
+                        <button onclick="deleteVideo('${m.id}', '${v.id}')" class="text-slate-400 hover:text-rose-600 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                      </td>
+                    </tr>
+                  `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- CUSTOS EXCLUSIVOS DA MARCA -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
+          <h4 class="font-bold text-sm text-slate-900 mb-3">Custos Exclusivos de ${m.nome} (Tráfego Pago, Artes, Freelancers)</h4>
+          <form onsubmit="addCustoMarca(event, '${m.id}')" class="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200 mb-4">
+            <input id="cm-desc" type="text" required placeholder="Ex: Tráfego pago Reels" class="px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg sm:col-span-2" />
+            <input id="cm-val" type="number" step="0.01" required placeholder="Valor (R$)" class="px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg" />
+            <button type="submit" class="py-2 px-3 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-lg">+ Lançar Custo</button>
+          </form>
+          <div class="space-y-2">
+            ${m.custosExclusivos.length === 0
+              ? '<p class="text-xs text-slate-400">Nenhum custo exclusivo lançado para esta marca.</p>'
+              : m.custosExclusivos.map(c => `
+                <div class="flex items-center justify-between text-xs p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                  <div><strong class="text-slate-800">${c.descricao}</strong> <span class="text-slate-400 ml-2">${formatDateBR(c.data)}</span></div>
+                  <div class="flex items-center gap-3">
+                    <span class="font-bold text-rose-600">- ${formatBRL(c.valor)}</span>
+                    <button onclick="deleteCustoMarca('${m.id}', '${c.id}')" class="text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                  </div>
+                </div>
+              `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // --- Modais e Ações de Marca ---
+    function openMarcaModal(editId = null) {
+      const m = editId ? state.marcas.find(x => x.id === editId) : null;
+      openModal(m ? 'Editar Marca' : 'Nova Marca / Projeto', `
+        <form onsubmit="saveMarca(event, '${editId || ''}')" class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Nome da Marca</label>
+            <input id="mm-nome" type="text" required value="${m ? m.nome : ''}" placeholder="Ex: Folclore Dark" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Nicho / Descrição</label>
+            <input id="mm-nicho" type="text" required value="${m ? m.nicho : ''}" placeholder="Ex: Lendas e Mistérios" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Cor de Identificação</label>
+            <input id="mm-cor" type="color" value="${m ? m.cor : '#10b981'}" class="w-16 h-9 border border-slate-300 rounded-lg cursor-pointer" />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg text-xs bg-slate-100">Cancelar</button>
+            <button type="submit" class="px-4 py-2 rounded-lg text-xs bg-emerald-600 text-white font-bold">Salvar Marca</button>
+          </div>
+        </form>
+      `);
+    }
+    function saveMarca(e, editId) {
+      e.preventDefault();
+      if (editId) {
+        const m = state.marcas.find(x => x.id === editId);
+        if (m) {
+          m.nome = document.getElementById('mm-nome').value;
+          m.nicho = document.getElementById('mm-nicho').value;
+          m.cor = document.getElementById('mm-cor').value;
+        }
+        showToast('Marca atualizada!');
+      } else {
+        const id = 'm' + Date.now();
+        state.marcas.push({
+          id,
+          nome: document.getElementById('mm-nome').value,
+          nicho: document.getElementById('mm-nicho').value,
+          cor: document.getElementById('mm-cor').value,
+          custosExclusivos: [],
+          redes: [],
+          videos: []
+        });
+        selectedMarcaId = id;
+        currentRoute = 'marca';
+        showToast('Nova marca criada!');
+      }
+      saveState();
+      closeModal();
+      renderCurrentRoute();
+    }
+    function deleteMarca(id) {
+      state.marcas = state.marcas.filter(x => x.id !== id);
+      saveState();
+      navigate('dashboard');
+      showToast('Marca removida.', 'warning');
+    }
+
+    // --- Modais e Ações de Rede Social (Nível 3) ---
+    function openRedeModal(marcaId, redeId = null) {
+      const m = state.marcas.find(x => x.id === marcaId);
+      const r = redeId ? m.redes.find(x => x.id === redeId) : null;
+      openModal(r ? `Editar ${r.plataforma}` : `Adicionar Rede em ${m.nome}`, `
+        <form onsubmit="saveRede(event, '${marcaId}', '${redeId || ''}')" class="space-y-3">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Plataforma</label>
+              <select id="rm-plat" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white">
+                ${Object.keys(PLATAFORMAS_STYLE).map(p => `<option value="${p}" ${r && r.plataforma === p ? 'selected' : ''}>${p}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">@ Arroba</label>
+              <input id="rm-arroba" type="text" required value="${r ? r.arroba : ''}" placeholder="@perfil" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Seguidores Atuais</label>
+              <input id="rm-seg" type="number" value="${r ? r.seguidores : 0}" required class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Meta Seguidores (Editável)</label>
+              <input id="rm-meta-seg" type="number" value="${r ? r.metaSeguidores : 10000}" required class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Views no Mês</label>
+              <input id="rm-views" type="number" value="${r ? r.viewsMes : 0}" required class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Receita no Mês (R$)</label>
+              <input id="rm-rec" type="number" step="0.01" value="${r ? r.receitaMes : 0}" required class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Horas Assistidas (opcional)</label>
+              <input id="rm-horas" type="number" value="${r ? r.horasAssistidas : 0}" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Meta Horas (ex: 4000 YT)</label>
+              <input id="rm-meta-horas" type="number" value="${r ? r.metaHoras : 0}" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg" />
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg text-xs bg-slate-100">Cancelar</button>
+            <button type="submit" class="px-4 py-2 rounded-lg text-xs bg-emerald-600 text-white font-bold">Salvar Rede</button>
+          </div>
+        </form>
+      `);
+    }
+    function saveRede(e, marcaId, redeId) {
+      e.preventDefault();
+      const m = state.marcas.find(x => x.id === marcaId);
+      const data = {
+        plataforma: document.getElementById('rm-plat').value,
+        arroba: document.getElementById('rm-arroba').value,
+        seguidores: parseInt(document.getElementById('rm-seg').value) || 0,
+        metaSeguidores: parseInt(document.getElementById('rm-meta-seg').value) || 1000,
+        viewsMes: parseInt(document.getElementById('rm-views').value) || 0,
+        receitaMes: parseFloat(document.getElementById('rm-rec').value) || 0,
+        horasAssistidas: parseInt(document.getElementById('rm-horas').value) || 0,
+        metaHoras: parseInt(document.getElementById('rm-meta-horas').value) || 0
+      };
+      if (redeId) {
+        const r = m.redes.find(x => x.id === redeId);
+        Object.assign(r, data);
+        showToast('Métricas e metas atualizadas!');
+      } else {
+        m.redes.push({ id: 'r' + Date.now(), monetizado: false, ...data });
+        showToast('Rede social adicionada!');
+      }
+      saveState();
+      closeModal();
+      renderCurrentRoute();
+    }
+    function toggleRedeMonetizada(marcaId, redeId) {
+      const m = state.marcas.find(x => x.id === marcaId);
+      const r = m.redes.find(x => x.id === redeId);
+      r.monetizado = !r.monetizado;
+      saveState();
+      renderCurrentRoute();
+    }
+    function deleteRede(marcaId, redeId) {
+      const m = state.marcas.find(x => x.id === marcaId);
+      m.redes = m.redes.filter(x => x.id !== redeId);
+      saveState();
+      renderCurrentRoute();
+      showToast('Rede removida.', 'warning');
+    }
+
+    // --- Vídeos (Matriz) ---
+    function openVideoModal(marcaId) {
+      openModal('Novo Vídeo Matriz', `
+        <form onsubmit="saveVideo(event, '${marcaId}')" class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Título / Ideia do Vídeo</label>
+            <input id="vm-titulo" type="text" required placeholder="Ex: O mistério do lago" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg" />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg text-xs bg-slate-100">Cancelar</button>
+            <button type="submit" class="px-4 py-2 rounded-lg text-xs bg-indigo-600 text-white font-bold">Adicionar</button>
+          </div>
+        </form>
+      `);
+    }
+    function saveVideo(e, marcaId) {
+      e.preventDefault();
+      const m = state.marcas.find(x => x.id === marcaId);
+      m.videos.unshift({ id: 'v' + Date.now(), titulo: document.getElementById('vm-titulo').value, status: 'Ideia', data: new Date().toISOString().slice(0, 10), publicadoEm: [] });
+      saveState();
+      closeModal();
+      renderCurrentRoute();
+      showToast('Vídeo adicionado à linha de produção!');
+    }
+    function avancarVideoStatus(marcaId, videoId) {
+      const m = state.marcas.find(x => x.id === marcaId);
+      const v = m.videos.find(x => x.id === videoId);
+      v.status = STATUS_VIDEO[(STATUS_VIDEO.indexOf(v.status) + 1) % STATUS_VIDEO.length];
+      saveState();
+      renderCurrentRoute();
+    }
+    function toggleVideoRede(marcaId, videoId, plat) {
+      const m = state.marcas.find(x => x.id === marcaId);
+      const v = m.videos.find(x => x.id === videoId);
+      if (v.publicadoEm.includes(plat)) v.publicadoEm = v.publicadoEm.filter(p => p !== plat);
+      else v.publicadoEm.push(plat);
+      saveState();
+      renderCurrentRoute();
+    }
+    function deleteVideo(marcaId, videoId) {
+      const m = state.marcas.find(x => x.id === marcaId);
+      m.videos = m.videos.filter(x => x.id !== videoId);
+      saveState();
+      renderCurrentRoute();
+    }
+
+    // --- Custos Exclusivos da Marca ---
+    function addCustoMarca(e, marcaId) {
+      e.preventDefault();
+      const m = state.marcas.find(x => x.id === marcaId);
+      m.custosExclusivos.push({
+        id: 'cm' + Date.now(),
+        descricao: document.getElementById('cm-desc').value,
+        categoria: 'Exclusivo',
+        valor: parseFloat(document.getElementById('cm-val').value) || 0,
+        data: new Date().toISOString().slice(0, 10)
+      });
+      saveState();
+      renderCurrentRoute();
+      showToast('Custo exclusivo lançado!');
+    }
+    function deleteCustoMarca(marcaId, custoId) {
+      const m = state.marcas.find(x => x.id === marcaId);
+      m.custosExclusivos = m.custosExclusivos.filter(c => c.id !== custoId);
+      saveState();
+      renderCurrentRoute();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => navigate('dashboard'));
+  </script>
+</body>
+</html>
